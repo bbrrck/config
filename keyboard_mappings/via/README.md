@@ -46,15 +46,11 @@ Tests: `uv run --with pytest --with hidapi pytest test_via_load.py`.
 
 Pushing the right wheel (layer 1, row 2 side key) sends `LCAG(KC_R)` = `⌃⌥⌘R`. The other
 layers have `KC_TRNS` there, so the button works on every layer.
-`hammerspoon/via-reload.lua` listens for `⌃⌥⌘R`, runs `uv run via_load.py`, and shows the
+`hammerspoon/modules/via_reload.lua` (repo root) listens for `⌃⌥⌘R`, runs `uv run via_load.py`, and shows the
 result as an alert. The alert says either "Board already matches the layout." or the number
 of changes followed by "Written and verified."
 
-Setup: add this line to `~/.hammerspoon/init.lua`, then reload the Hammerspoon config:
-
-```lua
-dofile(os.getenv("HOME") .. "/Projects/config/keyboard_mappings/via/hammerspoon/via-reload.lua")
-```
+Setup: see [`hammerspoon/README.md`](../../hammerspoon/README.md).
 
 The button only exists after the layout is on the pad. Run `uv run via_load.py` once by hand
 the first time.
@@ -221,28 +217,15 @@ How it fits together:
    listens for `⌃⌥⌘1..4`, runs `outlook-shortcuts.nu layer <n> --json`, and draws the
    grid (4x4 keys + side column) in a borderless web view. QMK cannot report the active
    layer to the Mac, which is why each layer sends its own combo.
-3. **Content:** `scripts/outlook-shortcuts.nu` parses the `## Layer N:` sections of this
+3. **Content:** `agents/skills/outlook-category-shortcuts/scripts/outlook-shortcuts.nu` parses the `## Layer N:` sections of this
    README (the `Actions:` and `Keyboard Shortcuts - MacOS keys:` tables, including the
    `side` column). **Keep those two tables in this format when editing**: the popup
    is generated from them. Layer 2 replaces the "Assign Category" text with the live
    category names.
-4. **Config:** `agents/skills/outlook-category-shortcuts/hammerspoon/outlook-help.lua`.
+4. **Config:** `hammerspoon/modules/via_help.lua` (repo root).
    Hotkeys, popup timeout and the `nu` path are variables at the top of the file.
 
-Setup:
-
-```bash
-brew install --cask hammerspoon
-open -a Hammerspoon   # grant Accessibility permission in System Settings when asked
-```
-
-Create `~/.hammerspoon/init.lua`:
-
-```lua
-dofile(os.getenv("HOME") .. "/.claude/skills/outlook-category-shortcuts/hammerspoon/outlook-help.lua")
-```
-
-Then click the Hammerspoon menu bar icon and choose Reload Config.
+Setup: see [`hammerspoon/README.md`](../../hammerspoon/README.md).
 
 Usage: press the knob on any layer. The popup closes on `Esc`, on pressing the knob again,
 or after 15 seconds. `⌃⌥⌘1..4` on a normal keyboard also works, which helps with debugging.

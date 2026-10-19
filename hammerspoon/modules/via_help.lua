@@ -1,14 +1,16 @@
 -- Popup with the current VIA layer's keys and their meanings.
 -- Trigger: the Megalodon big knob press sends ctrl+alt+cmd+<layer number> (QMK: LCAG(KC_1..4)),
 -- so each layer opens its own popup. QMK cannot tell the Mac which layer is active.
--- Data comes from scripts/outlook-shortcuts.nu `layer <n> --json` (parses the VIA README;
--- layer 2 shows live Outlook categories), so it is always current.
+-- Data comes from the outlook-category-shortcuts skill's scripts/outlook-shortcuts.nu
+-- `layer <n> --json` (parses the VIA README; layer 2 shows live Outlook categories),
+-- so it is always current.
 
 local hotkey_mods = { "ctrl", "alt", "cmd" }
 local layers = { 1, 2, 3, 4 } -- hotkey key = tostring(layer)
 local timeout_seconds = 15
 
-local script = debug.getinfo(1, "S").source:sub(2):gsub("hammerspoon/[^/]+$", "scripts/outlook-shortcuts.nu")
+local repo = debug.getinfo(1, "S").source:sub(2):match("(.*)/hammerspoon/modules/[^/]+$")
+local script = repo .. "/agents/skills/outlook-category-shortcuts/scripts/outlook-shortcuts.nu"
 local nu = "/opt/homebrew/bin/nu"
 
 local view, closer, modal, shown_layer

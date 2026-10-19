@@ -5,7 +5,8 @@
 local hotkey_mods = { "ctrl", "alt", "cmd" }
 local hotkey_key = "r"
 
-local script = debug.getinfo(1, "S").source:sub(2):gsub("hammerspoon/[^/]+$", "via_load.py")
+local repo = debug.getinfo(1, "S").source:sub(2):match("(.*)/hammerspoon/modules/[^/]+$")
+local script = repo .. "/keyboard_mappings/via/via_load.py"
 local uv = "/opt/homebrew/bin/uv"
 
 local task
