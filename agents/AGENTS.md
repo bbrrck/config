@@ -3,3 +3,5 @@
 - Python: uv for everything (`uv run`, `uv add`). No pip, no requirements.txt. Config lives in pyproject.toml.
 - Before calling Python work done: `uv run ruff check --fix && uv run ruff format && uv run ty check && uv run pytest`.
 - Polars, never pandas. If you see pandas, propose a Polars rewrite.
+- After any significant change, consider whether you learned a non-obvious fact that would help future contributors. If so, suggest adding it to the project's AGENTS.md. If the insight is broadly applicable beyond this project, also suggest adding it to the global AGENTS.md.
+- Centralize behavior and configuration so new functionality is added in one place; prefer the simplest design that eliminates duplication without overengineering.
