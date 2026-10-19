@@ -11,6 +11,9 @@ source aliases.nu
 #### Custom Databricks Helper Commands 
 source databricks.nu
 
+#### Azure CLI profile switching (regular/admin)
+source azure.nu
+
 #### Environment Variables
 source env-vars-secret.nu
 source env-vars.nu
