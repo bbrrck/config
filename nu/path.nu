@@ -14,6 +14,7 @@ match $os_name {
             | prepend "~/.local/bin/"
             | prepend "/usr/local/bin/"
             | prepend "/opt/homebrew/bin/"
+            | prepend "/opt/homebrew/opt/arm-none-eabi-binutils/bin/"
         )
     },
     "linux" => {
