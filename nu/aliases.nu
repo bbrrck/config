@@ -35,21 +35,11 @@ alias venv = overlay use .venv\Scripts\activate.nu
 alias d = deactivate
 
 ## Common commands
-def codechecks [] {
-    print "=== RUNNING CODE CHECKS ==="
-    print "--- RUFF FORMAT ---"
-    uv run ruff format
-    print "--- RUFF CHECK ---"
-    uv run ruff check --fix
-    print "--- TY CHECK ---"
-    uv run ty check
-    print "=== CODE CHECKS COMPLETED ==="
-}
-
 alias rf = uv run ruff format
 alias rc = uv run ruff check
 alias pf = uv run pyrefly check
 alias tc = uv run ty check
+alias pts = uv run pytest
 alias tf = terraform
 alias ch = codechecks
 alias cc = claude
