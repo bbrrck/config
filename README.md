@@ -7,8 +7,8 @@ Nushell, starship and dev-tool config for macOS (work) and Ubuntu (home). Window
 ```bash
 gh repo clone bbrrck/config ~/anywhere/config   # any location works
 cd ~/anywhere/config
-./setup.sh                          # asks what to set up
-./setup.sh --work --no-herdr        # or answer up front, e.g. work machine without herdr
+./install.sh                          # asks what to set up
+./install.sh --work --no-herdr        # or answer up front, e.g. work machine without herdr
 ```
 
 Then remove any `source ... _config.nu` line from your nushell config (`nu -c 'print $nu.config-path'`) and open a new shell. Nothing else needs a `source` line.
@@ -29,7 +29,7 @@ Re-running is safe. Setup removes the links it made before, then relinks, so re-
 ## Layout
 
 ```
-setup.sh                  bootstrap, install deps, link, generate
+install.sh                  bootstrap, install deps, link, generate
 starship/starship.toml    -> ~/.config/starship.toml
 nu/core.nu                always: PATH, banner, ? helpers, reload, via-load
 nu/dev.nu                 always: gw worktree cmds, git/python aliases, codechecks

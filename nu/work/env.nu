@@ -1,5 +1,5 @@
-# Work env vars and commands, loaded only by setup.sh --work.
-# Repos are found under $env.PROJECTS_DIR (set by setup.sh --projects).
+# Work env vars and commands, loaded only by install.sh --work.
+# Repos are found under $env.PROJECTS_DIR (set by install.sh --projects).
 
 $env.ADM_USERNAME = 'adm-TISTANKO'
 $env.DNA_METASTORE_DEV_MODE = 'TRUE'

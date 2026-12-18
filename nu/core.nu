@@ -1,5 +1,5 @@
 # Core shell setup, always loaded: PATH, banner, helpers, reload.
-# CONFIG_REPO and PROJECTS_DIR come from autoload/00-local.nu (written by setup.sh).
+# CONFIG_REPO and PROJECTS_DIR come from autoload/00-local.nu (written by install.sh).
 
 $env.config.show_banner = false
 $env.USERNAME = (whoami)
