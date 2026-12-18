@@ -39,7 +39,7 @@ nu/work/secrets.template.nu    --work: copied to autoload/secrets.nu, never comm
 herdr/config.toml         --herdr: linked to ~/.config/herdr/config.toml
 herdr/core.template.toml  --herdr: rendered to ~/.config/herdr-core/config.toml
 herdr/app.template.json   --herdr: rendered to ~/.config/herdr-app/settings.json
-herdr/sounds/             attention sounds referenced by the app settings
+assets/sounds/            attention sounds referenced by the herdr app settings
 ```
 
 Setup links the modules into nushell's autoload dir (`nu -c 'print $nu.user-autoload-dirs.0'`, usually `~/.config/nushell/autoload`). Machine-local values go in `autoload/00-local.nu`, which setup generates: `$env.CONFIG_REPO` (this repo) and `$env.PROJECTS_DIR`.
