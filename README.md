@@ -55,7 +55,7 @@ Setup links the modules into nushell's autoload dir (`nu -c 'print $nu.user-auto
 | uv | yes (python aliases, codechecks) | brew | astral installer |
 | just | optional (`j` alias) | brew | apt |
 | azure-cli, databricks CLI, terraform | `--work` only | brew | vendor installers (not automated; setup reports them missing) |
-| herdr | `--herdr` only | brew | not automated; see herdr.dev |
+| herdr (`herdr-app`, `herdr-core`) | `--herdr` only | not automated; see herdr.dev | not automated; see herdr.dev |
 | hammerspoon | optional, macOS only | not touched | n/a |
 
 ## Expected directory layout

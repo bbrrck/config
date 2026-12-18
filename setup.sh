@@ -56,7 +56,6 @@ install_brew() {
     for c in git gh starship zoxide uv just; do
         have "$c" || pkgs="$pkgs $c"
     done
-    if [ "$HERDR" = 1 ]; then have herdr || pkgs="$pkgs herdr"; fi
     if [ "$WORK" = 1 ]; then
         have az || pkgs="$pkgs azure-cli"
         have databricks || pkgs="$pkgs databricks/tap/databricks"
@@ -91,7 +90,7 @@ fi
 MISSING=""
 for c in $REQUIRED; do have "$c" || MISSING="$MISSING $c"; done
 for c in $OPTIONAL; do have "$c" || log "optional, not installed: $c"; done
-if [ "$HERDR" = 1 ] && ! have herdr; then log "herdr not installed (Ubuntu: see https://herdr.dev; not automated)"; fi
+if [ "$HERDR" = 1 ]; then for c in herdr-app herdr-core; do have "$c" || log "$c not installed (see https://herdr.dev; install is not automated)"; done; fi
 if [ "$WORK" = 1 ]; then
     for c in $WORK_DEPS; do have "$c" || log "work dep, not installed: $c (see README)"; done
 fi
