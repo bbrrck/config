@@ -1,10 +1,10 @@
 # Config for Databricks workspace and cluster
-let DEFAULT_DATABRICKS_WORKSPACE = "dnacommondbwsp02n1d02"
-let DEFAULT_DATABRICKS_CLUSTER_ID = "1020-071410-fiqjxuwk"
+const DEFAULT_DATABRICKS_WORKSPACE = "dnacommondbwsp02n1d02"
+const DEFAULT_DATABRICKS_CLUSTER_ID = "1020-071410-fiqjxuwk"
 
 # Config and cache files stored in project root directory
-let DATABRICKS_CONFIG_FILE = "databricks.config.json"
-let DATABRICKS_CACHE_FILE = "databricks.cached.json"
+const DATABRICKS_CONFIG_FILE = "databricks.config.json"
+const DATABRICKS_CACHE_FILE = "databricks.cached.json"
 
 # Start the databricks cluster.
 def "dbx hi" [] {
@@ -90,3 +90,6 @@ def dbx [] {
 ## Aliases
 alias hi = dbx hi
 alias pu = dbx push
+alias dbxdv = databricks -p dnacommondbwsp02n1d02
+alias dbxqa = databricks -p dnacommondbwsp02n1q02
+alias dbxpr = databricks -p dnacommondbwsp02p1p02

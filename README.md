@@ -1,75 +1,71 @@
 # Tibor Configuration Files
 
-## Windows
+Nushell, starship and dev-tool config for macOS (work) and Ubuntu (home). Windows is not supported.
 
-### Prerequisites
+## Quick start
 
-* Get [scoop](https://scoop.sh/)
-
-### Installation
-
-1. Install [nushell](https://www.nushell.sh/): `scoop install nushell`
-2. Install [starship](https://starship.rs/): `scoop install starship`
-3. *(Optional)* Install [neovim](https://neovim.io/): `scoop install neovim`
-4. Run the following commands to initialize starship for nushell:
-
-   ```bash
-   mkdir ~/.cache/starship
-   starship init nu > ~/.cache/starship/init.nu
-   ```
-
-### Setup
-
-1. Clone the repo: `gh repo clone bbrrck/config ~/Projects/config`
-2. Create the file `~/Projects/config/nu/env-vars-secret.nu` and add secret environment variables. Example:
-  
-    ```nu
-    $env.DNA_METASTORE_PASSWORD = 'THIS_IS_REDACTED'
-    $env.AZURE_DEV_OPS_TOKEN = 'ALSO_REDACTED'
-    ```
-
-3. Open the nushell config file: `nvim $nu.config-path`
-4. Add the following to the end: `source ~/Projects/config/nu/_config.nu`.
-
-### Apps
-
-Install any additional packages via scoop. Below is a list for inspiration. This list was generated on 2024-01-18 14:00:00.
-
-To install some of these packages, you will need to include additional scoop buckets:
-
-```nu
-scoop bucket add extras
-scoop bucket add nerd-fonts
+```bash
+gh repo clone bbrrck/config ~/anywhere/config   # any location works
+cd ~/anywhere/config
+./setup.sh              # home: core + dev
+./setup.sh --work       # work: also work env, azure, databricks, secrets
 ```
 
-| Name                   | Version      | Source     | Updated             | Info           |
-| ---------------------- | ------------ | ---------- | ------------------- | -------------- |
-| 0xProto-NF-Mono        | 3.1.1        | nerd-fonts | 2024-01-17 22:42:25 |                |
-| 7zip                   | 23.01        | main       | 2024-01-17 22:13:29 |                |
-| aria2                  | 1.37.0-1     | main       | 2024-01-17 22:53:13 |                |
-| azure-cli              |              |            | 2024-01-18 10:58:40 | Install failed |
-| ccat                   | 1.1.0        | main       | 2024-01-17 22:27:11 |                |
-| dark                   | 3.11.2       | main       | 2024-01-18 13:56:38 |                |
-| dbeaver                | 23.3.2       | extras     | 2024-01-18 13:47:18 |                |
-| Delugia-Mono-Nerd-Font | 2111.01.2    | nerd-fonts | 2024-01-17 22:41:31 |                |
-| FiraCode               | 6.2          | nerd-fonts | 2024-01-17 22:40:06 |                |
-| gh                     | 2.42.1       | main       | 2024-01-17 22:31:54 |                |
-| git                    | 2.43.0       | main       | 2024-01-17 22:14:24 |                |
-| github                 | 3.3.7        | extras     | 2024-01-17 22:30:05 |                |
-| JetBrains-Mono         | 2.304        | nerd-fonts | 2024-01-17 22:46:24 |                |
-| make                   | 4.4.1        | main       | 2024-01-18 13:59:05 |                |
-| Monocraft-Nerd-Font    | 3.0          | nerd-fonts | 2024-01-17 22:38:58 |                |
-| neovim                 | 0.9.5        | main       | 2024-01-18 14:28:25 |                |
-| notepadplusplus        | 8.6.2        | extras     | 2024-01-17 22:24:15 |                |
-| Noto-NF                | 3.1.1        | nerd-fonts | 2024-01-17 22:47:19 |                |
-| nu                     | 0.89.0       | main       | 2024-01-17 22:17:25 |                |
-| obsidian               | 1.5.3        | extras     | 2024-01-18 13:56:37 |                |
-| oh-my-posh             | 19.6.0       | main       | 2024-01-17 22:34:10 |                |
-| pshazz                 | 0.2022.03.09 | main       | 2024-01-17 22:55:27 |                |
-| psutils                | 0.2023.06.28 | main       | 2024-01-17 22:59:57 |                |
-| python                 | 3.12.1       | main       | 2024-01-18 13:58:53 |                |
-| starship               | 1.17.1       | main       | 2024-01-17 23:12:44 |                |
-| touch                  | 0.2018.07.25 | main       | 2024-01-17 23:13:59 |                |
-| vscode                 | 1.85.1       | extras     | 2024-01-17 22:28:49 |                |
-| which                  | 2.20         | main       | 2024-01-17 22:15:25 |                |
-| youtube-music          | 3.2.2        | extras     | 2024-01-18 09:45:14 |                |
+Then remove any `source ... _config.nu` line from your nushell config (`nu -c 'print $nu.config-path'`) and open a new shell. Nothing else needs a `source` line.
+
+## Flags
+
+| Flag | Effect |
+| --- | --- |
+| `--work` | Also load `nu/work/*.nu`, and copy `nu/secrets.template.nu` to `secrets.nu` in the nushell autoload dir (only if absent, chmod 600). |
+| `--projects DIR` | Where repos live (default `~/Projects`). Stored as `$env.PROJECTS_DIR`. |
+| `--no-install` | Don't install anything; only report missing deps. |
+
+Re-running is safe. Setup removes the links it made before, then relinks, so re-running without `--work` turns the work modules off. It also regenerates the zoxide/starship init, so re-run after upgrading either.
+
+## Layout
+
+```
+setup.sh                  bootstrap, install deps, link, generate
+starship/starship.toml    -> ~/.config/starship.toml
+nu/core.nu                always: PATH, banner, ? helpers, reload, via-load
+nu/dev.nu                 always: gw worktree cmds, git/python aliases, codechecks
+nu/work/env.nu            --work: work env vars, admire/par, claude-sol
+nu/work/azure.nu          --work: az-admin / az-me profiles, ADLS helpers
+nu/work/databricks.nu     --work: dbx commands and aliases
+nu/secrets.template.nu    --work: copied to autoload/secrets.nu, never committed
+```
+
+Setup links the modules into nushell's autoload dir (`nu -c 'print $nu.user-autoload-dirs.0'`, usually `~/.config/nushell/autoload`). Machine-local values go in `autoload/00-local.nu`, which setup generates: `$env.CONFIG_REPO` (this repo) and `$env.PROJECTS_DIR`.
+
+## Dependencies
+
+| Dep | Required | macOS | Ubuntu |
+| --- | --- | --- | --- |
+| nushell | yes | brew | apt (fury repo) |
+| git, gh | yes | brew | apt |
+| starship | yes | brew | official install script |
+| zoxide | yes | brew | apt |
+| uv | yes (python aliases, codechecks) | brew | astral installer |
+| just | optional (`j` alias) | brew | apt |
+| azure-cli, databricks CLI, terraform | `--work` only | brew | vendor installers (not automated; setup reports them missing) |
+| herdr, hammerspoon | optional, outside `nu/` | not touched | not touched |
+
+## Expected directory layout
+
+Work commands (`admire`/`adm`, `par`) run from `$PROJECTS_DIR`:
+
+```
+$PROJECTS_DIR/zna-predictive-analytics/dna-packages/admire
+```
+
+## Conventions
+
+- Env vars `SCREAMING_SNAKE_CASE`; commands `kebab-case`.
+- `const` for module-level constants. `let` is not visible inside `def`.
+- OS branches only via `$nu.os-info.name`. No literal `~` in paths; use `$nu.home-dir`.
+- Machine-specific paths come from `$env.CONFIG_REPO` and `$env.PROJECTS_DIR`, never hardcoded.
+
+## Certificates
+
+Work only. See `certificates/README.md`. `nu/work/env.nu` uses `certificates/certs.pem` when it exists.
