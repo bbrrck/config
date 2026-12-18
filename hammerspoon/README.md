@@ -6,7 +6,7 @@ every module in `modules/`.
 | Module                  | Hotkey       | What it does                                                         |
 | ----------------------- | ------------ | -------------------------------------------------------------------- |
 | `modules/via_reload.lua` | `⌃⌥⌘R`       | Runs `keyboard_mappings/via/via_load.py` to push the layout to the pad |
-| `modules/via_help.lua`   | `⌃⌥⌘1`..`4`  | Popup with the keys of VIA layer 1-4                                 |
+| `modules/via_help.lua`   | `⌃⌥⌘1`..`5`  | Popup with the keys of VIA layer 1-5                                 |
 
 Details for both modules are in [`keyboard_mappings/via/README.md`](../keyboard_mappings/via/README.md).
 

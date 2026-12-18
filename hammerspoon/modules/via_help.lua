@@ -1,16 +1,18 @@
 -- Popup with the current VIA layer's keys and their meanings.
--- Trigger: the Megalodon big knob press sends ctrl+alt+cmd+<layer number> (QMK: LCAG(KC_1..4)),
+-- Trigger: the Megalodon big knob press sends ctrl+alt+cmd+<layer number> (QMK: LCAG(KC_1..5)),
 -- so each layer opens its own popup. QMK cannot tell the Mac which layer is active.
 -- Data comes from the outlook-category-shortcuts skill's scripts/outlook-shortcuts.nu
 -- `layer <n> --json` (parses the VIA README; layer 2 shows live Outlook categories),
 -- so it is always current.
 
 local hotkey_mods = { "ctrl", "alt", "cmd" }
-local layers = { 1, 2, 3, 4 } -- hotkey key = tostring(layer)
+local layers = { 1, 2, 3, 4, 5 } -- hotkey key = tostring(layer)
 local timeout_seconds = 15
 
+-- The skill lives in ~/skills, outside this repo. It cannot find the README on its own, so pass it in.
 local repo = debug.getinfo(1, "S").source:sub(2):match("(.*)/hammerspoon/modules/[^/]+$")
-local script = repo .. "/agents/skills/outlook-category-shortcuts/scripts/outlook-shortcuts.nu"
+local readme = repo .. "/keyboard_mappings/via/README.md"
+local script = os.getenv("HOME") .. "/skills/outlook-category-shortcuts/scripts/outlook-shortcuts.nu"
 local nu = "/opt/homebrew/bin/nu"
 
 local view, closer, modal, shown_layer
@@ -77,14 +79,14 @@ local function toggle(layer)
     close()
     if same then return end
   end
-  hs.task.new(nu, function(code, out, err)
+  hs.task.new("/usr/bin/env", function(code, out, err)
     if code ~= 0 then
       return hs.alert.show("outlook-shortcuts failed: " .. (err ~= "" and err or out), 5)
     end
     local ok, data = pcall(hs.json.decode, out)
     if not ok or not data then return hs.alert.show("bad JSON from outlook-shortcuts.nu", 5) end
     show(data)
-  end, { script, "layer", tostring(layer), "--json" }):start()
+  end, { "VIA_README=" .. readme, nu, script, "layer", tostring(layer), "--json" }):start()
 end
 
 for _, layer in ipairs(layers) do

@@ -198,16 +198,19 @@ killall 'Microsoft Outlook'
 ### Managing the shortcuts: `outlook-category-shortcuts` skill
 
 Instead of running `defaults` by hand, use the agent skill
-`agents/skills/outlook-category-shortcuts/` (this repo). It wraps a nushell
+`~/skills/outlook-category-shortcuts/` (outside this repo). It wraps a nushell
 script, `scripts/outlook-shortcuts.nu`, and can be invoked in Claude Code as
 `/outlook-category-shortcuts <request>` (e.g. `show`, `set F6 to P/SpecSubOptim`).
 
-Setup: the skill directory is symlinked into both skill folders.
+Setup: the skill directory is symlinked into the Claude skill folder.
 
 ```bash
-ln -sfn ~/Projects/config/agents/skills/outlook-category-shortcuts ~/.agents/skills/outlook-category-shortcuts
-ln -sfn ~/Projects/config/agents/skills/outlook-category-shortcuts ~/.claude/skills/outlook-category-shortcuts
+ln -sfn ~/skills/outlook-category-shortcuts ~/.claude/skills/outlook-category-shortcuts
 ```
+
+The script reads this README. Because the skill is outside the repo, it finds the README at
+`~/Projects/config/keyboard_mappings/via/README.md`, or at the path in the `VIA_README`
+environment variable. Hammerspoon sets `VIA_README` itself.
 
 Script commands (requires macOS and [nushell](https://www.nushell.sh/)):
 
@@ -255,10 +258,10 @@ How it fits together:
    `kb16_01.layout.json` in this folder has these keycodes; apply it with `uv run via_load.py` (or in VIA).
    The old knob bindings (layer 1 `C(KC_R)`, layer 3 Search `C(S(KC_F))`) are gone.
 2. **Hammerspoon** ([hammerspoon.org](https://www.hammerspoon.org/), free and open source)
-   listens for `⌃⌥⌘1..4`, runs `outlook-shortcuts.nu layer <n> --json`, and draws the
+   listens for `⌃⌥⌘1..5`, runs `outlook-shortcuts.nu layer <n> --json`, and draws the
    grid (4x4 keys + side column) in a borderless web view. QMK cannot report the active
    layer to the Mac, which is why each layer sends its own combo.
-3. **Content:** `agents/skills/outlook-category-shortcuts/scripts/outlook-shortcuts.nu` parses the `## Layer N:` sections of this
+3. **Content:** `~/skills/outlook-category-shortcuts/scripts/outlook-shortcuts.nu` parses the `## Layer N:` sections of this
    README (the `Actions:` and `Keyboard Shortcuts - MacOS keys:` tables, including the
    `side` column). **Keep those two tables in this format when editing**: the popup
    is generated from them. Layer 2 replaces the "Assign Category" text with the live
@@ -269,7 +272,7 @@ How it fits together:
 Setup: see [`hammerspoon/README.md`](../../hammerspoon/README.md).
 
 Usage: press the knob on any layer. The popup closes on `Esc`, on pressing the knob again,
-or after 15 seconds. `⌃⌥⌘1..4` on a normal keyboard also works, which helps with debugging.
+or after 15 seconds. `⌃⌥⌘1..5` on a normal keyboard also works, which helps with debugging.
 Preview a layer in the terminal: `nu scripts/outlook-shortcuts.nu layer 3`.
 
 Troubleshooting:
