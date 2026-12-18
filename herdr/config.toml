@@ -1,0 +1,45 @@
+onboarding=false
+
+[ui.sound]
+enabled=true
+
+[ui.toast]
+delivery="terminal"
+
+[ui]
+status_indicators="dots"
+
+[terminal]
+default_shell="nu"
+
+[theme]
+auto_switch=false
+name="tokyo-night"
+
+# Direct chords sent by the Megalodon pad, layer 5 (herdr). Prefix bindings stay.
+# The pad sends ctrl+alt+<letter> (QMK LCA(KC_x)). Keep this table in step with
+# keyboard_mappings/via/README.md and kb16_01.layout.json.
+# Avoid ctrl+alt+n and ctrl+alt+b: Rectangle owns them as global hotkeys.
+[keys]
+focus_pane_down=["ctrl+alt+j", "prefix+j"]
+focus_pane_left=["ctrl+alt+h", "prefix+h"]
+focus_pane_right=["ctrl+alt+l", "prefix+l"]
+focus_pane_up=["ctrl+alt+k", "prefix+k"]
+goto=["ctrl+alt+g", "prefix+g"]
+new_tab=["ctrl+alt+c", "prefix+c"]
+new_workspace=["ctrl+alt+f", "prefix+shift+n"]
+next_agent="ctrl+alt+d"
+next_tab=["ctrl+alt+u", "prefix+n"]
+next_workspace="ctrl+alt+p"
+open_notification_target=["ctrl+alt+e", "prefix+o"]
+previous_agent="ctrl+alt+a"
+previous_tab=["ctrl+alt+y", "prefix+p"]
+previous_workspace="ctrl+alt+o"
+split_horizontal=["ctrl+alt+s", "prefix+minus"]
+split_vertical=["ctrl+alt+v", "prefix+v"]
+toggle_sidebar=["ctrl+alt+q", "prefix+b"]
+workspace_picker=["ctrl+alt+w", "prefix+w"]
+zoom=["ctrl+alt+z", "prefix+z"]
+
+[experimental]
+kitty_graphics=true
