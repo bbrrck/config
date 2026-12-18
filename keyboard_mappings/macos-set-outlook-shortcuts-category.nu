@@ -19,6 +19,8 @@ let F13 = "\u{F710}"
 let F14 = "\u{F711}"
 let F15 = "\u{F712}"
 let F16 = "\u{F713}"
+let F17 = "\u{F714}"
+let F18 = "\u{F715}"
 
 # Category -> Function key mapping
 let shortcuts = {
@@ -34,12 +36,12 @@ let shortcuts = {
 
     "P/WCS3":           $F9
     "P/ZIPTotal":       $F10
-    # "P/???":          $F11
+    "P/MultinationalAgentic": $F11
     "P/DocUnd":         $F12
 
     "P/DP":             $F13
-    "P/DP-Actuarial":   $F14
-    "P/Snowflake":      $F15
+    "P/DP-Actuarial":   $F17  # not F14/F15: macOS uses those for display brightness
+    "P/Snowflake":      $F18
     "Clear All":        $F16
 }
 

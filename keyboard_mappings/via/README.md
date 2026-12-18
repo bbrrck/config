@@ -126,7 +126,7 @@ Actions:
 | row1 | Assign Category #1 (F1)   | Assign Category #2 (F2)   | Assign Category #3 (F3)   | Assign Category #4 (F4)   | Go to Layer 1 |
 | row2 | Assign Category #5 (F5)   | Assign Category #6 (F6)   | Assign Category #7 (F7)   | Assign Category #8 (F8)   | Reload VIA layout |
 | row3 | Assign Category #9 (F9)   | Assign Category #10 (F10) | Assign Category #11 (F11) | Assign Category #12 (F12) | Help popup    |
-| row4 | Assign Category #13 (F13) | Assign Category #14 (F14) | Assign Category #15 (F15) | Assign Category #16 (F16) | (none)        |
+| row4 | Assign Category #13 (F13) | Assign Category #14 (F17) | Assign Category #15 (F18) | Assign Category #16 (F16) | (none)        |
 
 Keyboard Shortcuts - QMK codes:
 
@@ -135,7 +135,7 @@ Keyboard Shortcuts - QMK codes:
 | row1 | C(G(KC_F1))  | C(G(KC_F2))  | C(G(KC_F3))  | C(G(KC_F4))  | TO(0)      |
 | row2 | C(G(KC_F5))  | C(G(KC_F6))  | C(G(KC_F7))  | C(G(KC_F8))  | KC_TRNS    |
 | row3 | C(G(KC_F9))  | C(G(KC_F10)) | C(G(KC_F11)) | C(G(KC_F12)) | LCAG(KC_2) |
-| row4 | C(G(KC_F13)) | C(G(KC_F14)) | C(G(KC_F15)) | C(G(KC_F16)) | KC_NO      |
+| row4 | C(G(KC_F13)) | C(G(KC_F17)) | C(G(KC_F18)) | C(G(KC_F16)) | KC_NO      |
 
 Keyboard Shortcuts - MacOS keys:
 
@@ -144,7 +144,10 @@ Keyboard Shortcuts - MacOS keys:
 | row1 | ⌃⌘F1  | ⌃⌘F2  | ⌃⌘F3  | ⌃⌘F4  | layer 1 |
 | row2 | ⌃⌘F5  | ⌃⌘F6  | ⌃⌘F7  | ⌃⌘F8  | ⌃⌥⌘R    |
 | row3 | ⌃⌘F9  | ⌃⌘F10 | ⌃⌘F11 | ⌃⌘F12 | ⌃⌥⌘2    |
-| row4 | ⌃⌘F13 | ⌃⌘F14 | ⌃⌘F15 | ⌃⌘F16 | -       |
+| row4 | ⌃⌘F13 | ⌃⌘F17 | ⌃⌘F18 | ⌃⌘F16 | -       |
+
+Row 4 skips F14 and F15 on purpose: macOS uses those two keys for display brightness, even with
+modifiers held, so `⌃⌘F14` and `⌃⌘F15` never reach Outlook. Slots 14 and 15 send F17 and F18 instead.
 
 Use the following command to assign keyboard shortcuts to Outlook categories:
 
@@ -167,9 +170,11 @@ Replace `CATEGORY_NAME` with the name of the category (e.g., 'BTS/General') and 
 - F11 = `\UF70E`
 - F12 = `\UF70F`
 - F13 = `\UF710`
-- F14 = `\UF711`
-- F15 = `\UF712`
+- F14 = `\UF711` (do not use: brightness)
+- F15 = `\UF712` (do not use: brightness)
 - F16 = `\UF713`
+- F17 = `\UF714`
+- F18 = `\UF715`
 
 Example:
 
@@ -177,8 +182,8 @@ Example:
 # Add keyboard shortcut: assign outlok category 'BTS/Edu' when pressing ⌃⌘F2
 defaults write com.microsoft.Outlook NSUserKeyEquivalents -dict-add 'BTS/Edu' '^@\UF705'
 
-# Add keyboard shortcut: clear all categories when pressing ⌃⌘F14
-defaults write com.microsoft.Outlook NSUserKeyEquivalents -dict-add 'Clear All' '^@\UF711'
+# Add keyboard shortcut: clear all categories when pressing ⌃⌘F16
+defaults write com.microsoft.Outlook NSUserKeyEquivalents -dict-add 'Clear All' '^@\UF713'
 
 # List all configured keyboard shortcuts
 defaults read com.microsoft.Outlook NSUserKeyEquivalents 
@@ -217,16 +222,18 @@ Script commands (requires macOS and [nushell](https://www.nushell.sh/)):
 
 Behavior:
 
-- Slot `n` maps to the layer-2 key at row `(n-1)//4+1`, col `(n-1)%4+1` and sends `⌃⌘Fn`.
-- The value stored in `NSUserKeyEquivalents` is `@^` + the Unicode character `U+F704 + (n-1)`
+- Slot `n` maps to the layer-2 key at row `(n-1)//4+1`, col `(n-1)%4+1` and sends `⌃⌘Fn`,
+  except slots 14 and 15, which send `⌃⌘F17` and `⌃⌘F18` (see the brightness note above).
+  The slot-to-key table is `SLOT_FKEYS` at the top of the script.
+- The value stored in `NSUserKeyEquivalents` is `@^` + the Unicode character `U+F704 + (F number - 1)`
   (the macOS function-key private-use range), not the literal text `\UF705`.
   The script builds this for you.
 - `set` refuses a slot used by another category unless `--force` is given.
-- Bindings that are not in the `⌃⌘F1..F16` scheme are preserved and reported, never changed.
+- Bindings that are not in the slot scheme (`⌃⌘F1..F13`, `F16..F18`) are preserved and reported, never changed.
 - Every write saves a backup to `~/outlook-shortcuts-backup-<timestamp>.plist` and replaces
   the whole `NSUserKeyEquivalents` dict in one `defaults write`.
 - Restart Outlook afterwards (`killall 'Microsoft Outlook'`).
-- The script only changes the Outlook side. The pad itself (layer 2 sending `⌃⌘F1..F16`) is
+- The script only changes the Outlook side. The pad itself (layer 2 sending `⌃⌘F1..F13`, `F17`, `F18`, `F16`) is
   configured in VIA.
 
 ### Help popup on the big knob (Hammerspoon)
