@@ -1,38 +1,64 @@
 #!/usr/bin/env bash
 # One-shot setup for this config (macOS or Ubuntu). Idempotent: re-run after changing
-# flags, moving the repo, or upgrading zoxide/starship.
-# Usage: ./setup.sh [--work] [--herdr] [--projects DIR] [--no-install]
+# choices, moving the repo, or upgrading zoxide/starship.
+# Usage: ./setup.sh [--[no-]install] [--[no-]work] [--[no-]herdr] [--projects DIR]
+# A choice with neither flag is asked interactively; without a terminal the default is used
+# (install: yes, work: no, herdr: no).
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-WORK=0
-HERDR=0
-NO_INSTALL=0
+INSTALL="" WORK="" HERDR=""   # empty = not decided yet, ask
 PROJECTS="$HOME/Projects"
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --work) WORK=1 ;;
-        --herdr) HERDR=1 ;;
-        --no-install) NO_INSTALL=1 ;;
+        --install) INSTALL=1 ;;   --no-install) INSTALL=0 ;;
+        --work) WORK=1 ;;         --no-work) WORK=0 ;;
+        --herdr) HERDR=1 ;;       --no-herdr) HERDR=0 ;;
         --projects) PROJECTS="${2:?--projects needs a directory}"; shift ;;
-        -h|--help) sed -n '2,5p' "$0"; exit 0 ;;
-        *) echo "unknown option: $1" >&2; exit 2 ;;
+        -h|--help) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "unknown option: $1 (try --help)" >&2; exit 2 ;;
     esac
     shift
 done
-case "$PROJECTS" in
-    "~"|"~/"*) PROJECTS="$HOME${PROJECTS#\~}" ;;
-esac
-case "$PROJECTS" in
-    /*) ;;
-    *) PROJECTS="$PWD/$PROJECTS" ;;
-esac
+case "$PROJECTS" in "~"|"~/"*) PROJECTS="$HOME${PROJECTS#\~}" ;; esac
+case "$PROJECTS" in /*) ;; *) PROJECTS="$PWD/$PROJECTS" ;; esac
 
-log() { printf '%s\n' "$*"; }
-die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+# ---------------------------------------------------------------- output helpers
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+    B=$'\033[1m' D=$'\033[2m' R=$'\033[31m' G=$'\033[32m' Y=$'\033[33m' C=$'\033[36m' X=$'\033[0m'
+else
+    B="" D="" R="" G="" Y="" C="" X=""
+fi
+rule() { printf '%s' "$D"; printf '%*s' "${1:-60}" '' | sed 's/ /─/g'; printf '%s\n' "$X"; }
+step() { printf '\n%s▸ %s%s\n' "$B$C" "$1" "$X"; }
+ok()   { printf '  %s✓%s %-16s %s%s%s\n' "$G" "$X" "$1" "$D" "${2:-}" "$X"; }
+skip() { printf '  %s○%s %-16s %s%s%s\n' "$D" "$X" "$1" "$D" "${2:-}" "$X"; }
+warn() { printf '  %s!%s %-16s %s\n' "$Y" "$X" "$1" "${2:-}"; }
+bad()  { printf '  %s✗%s %-16s %s\n' "$R" "$X" "$1" "${2:-}"; }
+die()  { printf '\n%s✗ error:%s %s\n' "$B$R" "$X" "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
+run()  { printf '  %s$ %s%s\n' "$D" "$*" "$X"; "$@"; }
 
+DEFAULTED=""   # choices taken from defaults because there was no terminal
+ROWS=()   # summary rows: "name|state|detail"
+sum_add() { ROWS+=("$1|$2|$3"); }
+
+ask() { # var question default(0|1) flag
+    local var="$1" q="$2" def="$3" ans hint="y/N"
+    [ -z "${!var}" ] || return 0
+    [ "$def" = 1 ] && hint="Y/n"
+    if [ -t 0 ]; then
+        printf '  %s?%s %s %s[%s]%s ' "$C" "$X" "$q" "$D" "$hint" "$X"
+        read -r ans || ans=""
+        case "$ans" in [yY]*) printf -v "$var" 1 ;; [nN]*) printf -v "$var" 0 ;; *) printf -v "$var" '%s' "$def" ;; esac
+    else
+        printf -v "$var" '%s' "$def"
+        DEFAULTED="$DEFAULTED $var"
+    fi
+}
+
+# ---------------------------------------------------------------- banner
 OS="$(uname -s)"
 case "$OS" in
     Darwin) PM=brew ;;
@@ -40,15 +66,30 @@ case "$OS" in
     *) die "unsupported OS: $OS" ;;
 esac
 
-# Required for every setup; optional ones only produce a note.
+printf '\n%s╭────────────────────────────────────────────╮%s\n' "$B$C" "$X"
+printf '%s│%s  %sconfig setup%s                              %s│%s\n' "$B$C" "$X" "$B" "$X" "$B$C" "$X"
+printf '%s╰────────────────────────────────────────────╯%s\n' "$B$C" "$X"
+printf '  %s%-8s%s %s (%s)\n' "$D" "repo" "$X" "$REPO" "$OS"
+printf '  %s%-8s%s %s\n' "$D" "projects" "$X" "$PROJECTS"
+
+step "Choices"
+ask INSTALL "Install missing dependencies?" 1
+ask WORK    "Set up work extras (azure, databricks, secrets)?" 0
+ask HERDR   "Set up herdr configs?" 0
+dflt() { case "$DEFAULTED" in *" $1"*) echo " (default, no terminal)" ;; esac; }
+[ "$INSTALL" = 1 ] && ok "install" "yes$(dflt INSTALL)" || skip "install" "no, only reporting missing deps$(dflt INSTALL)"
+[ "$WORK" = 1 ] && ok "work" "yes$(dflt WORK)" || skip "work" "no, work modules will be unlinked$(dflt WORK)"
+[ "$HERDR" = 1 ] && ok "herdr" "yes$(dflt HERDR)" || skip "herdr" "no$(dflt HERDR)"
+
+# ---------------------------------------------------------------- dependencies
 REQUIRED="nu git gh starship zoxide uv"
 OPTIONAL="just"
 WORK_DEPS="az databricks terraform"
+HERDR_DEPS="herdr-app herdr-core"   # not installable from here, see https://herdr.dev
 
 install_brew() {
     if ! have brew; then
-        log "Installing Homebrew"
-        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+        run /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
         eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
     fi
     local pkgs=""
@@ -62,40 +103,54 @@ install_brew() {
         have terraform || pkgs="$pkgs hashicorp/tap/terraform"
     fi
     # shellcheck disable=SC2086
-    if [ -n "$pkgs" ]; then brew install $pkgs; fi
+    if [ -n "$pkgs" ]; then run brew install $pkgs; fi
     return 0
 }
 
 install_apt() {
     local pkgs=""
     if ! have nu; then
-        log "Adding the nushell apt repo (fury.io)"
-        echo 'deb [trusted=yes] https://apt.fury.io/nushell/ /' | sudo tee /etc/apt/sources.list.d/fury.list >/dev/null
+        run bash -c "echo 'deb [trusted=yes] https://apt.fury.io/nushell/ /' | sudo tee /etc/apt/sources.list.d/fury.list >/dev/null"
         pkgs="$pkgs nushell"
     fi
     for c in git gh zoxide just; do
         have "$c" || pkgs="$pkgs $c"
     done
     # shellcheck disable=SC2086
-    if [ -n "$pkgs" ]; then sudo apt-get update && sudo apt-get install -y $pkgs; fi
-    if ! have starship; then curl -sS https://starship.rs/install.sh | sh -s -- -y; fi
-    if ! have uv; then curl -LsSf https://astral.sh/uv/install.sh | sh; fi
+    if [ -n "$pkgs" ]; then run sudo apt-get update && run sudo apt-get install -y $pkgs; fi
+    if ! have starship; then run bash -c 'curl -sS https://starship.rs/install.sh | sh -s -- -y'; fi
+    if ! have uv; then run bash -c 'curl -LsSf https://astral.sh/uv/install.sh | sh'; fi
     return 0
 }
 
-if [ "$NO_INSTALL" = 0 ]; then
+step "Dependencies"
+if [ "$INSTALL" = 1 ]; then
     if [ "$PM" = brew ]; then install_brew; else install_apt; fi
 fi
-
 MISSING=""
-for c in $REQUIRED; do have "$c" || MISSING="$MISSING $c"; done
-for c in $OPTIONAL; do have "$c" || log "optional, not installed: $c"; done
-if [ "$HERDR" = 1 ]; then for c in herdr-app herdr-core; do have "$c" || log "$c not installed (see https://herdr.dev; install is not automated)"; done; fi
-if [ "$WORK" = 1 ]; then
-    for c in $WORK_DEPS; do have "$c" || log "work dep, not installed: $c (see README)"; done
-fi
-[ -z "$MISSING" ] || die "missing required:$MISSING (install them, or re-run without --no-install)"
+check_deps() { # kind(required|optional|work|herdr) cmds...
+    local kind="$1" c; shift
+    for c in "$@"; do
+        if have "$c"; then
+            ok "$c" "$(command -v "$c")"
+        elif [ "$kind" = required ]; then
+            bad "$c" "missing (required)"; MISSING="$MISSING $c"
+        else
+            warn "$c" "not installed ($kind)"
+        fi
+    done
+}
+# shellcheck disable=SC2086
+{
+    check_deps required $REQUIRED
+    check_deps optional $OPTIONAL
+    if [ "$WORK" = 1 ]; then check_deps work $WORK_DEPS; fi
+    if [ "$HERDR" = 1 ]; then check_deps "herdr, see https://herdr.dev" $HERDR_DEPS; fi
+}
+[ -z "$MISSING" ] || die "missing required:$MISSING (install them, or re-run and answer yes to install)"
+sum_add "dependencies" "ok" "all required tools present"
 
+# ---------------------------------------------------------------- nushell wiring
 # Ask nushell where its dirs are, so XDG overrides and both OSes are handled.
 AUTOLOAD="$(nu --no-config-file -c 'print $nu.user-autoload-dirs.0')"
 VENDOR="$(nu --no-config-file -c 'print ($nu.data-dir | path join vendor autoload)')"
@@ -103,71 +158,93 @@ STARSHIP_TOML="$HOME/.config/starship.toml"
 mkdir -p "$AUTOLOAD" "$VENDOR" "$(dirname "$STARSHIP_TOML")"
 
 # Only our own symlinks are replaced; real files are never clobbered.
-link() {
+link() { # target dest
     local dst="$2"
     [ ! -e "$dst" ] || [ -L "$dst" ] || die "$dst exists and is not a symlink; move it aside and re-run"
     ln -sfn "$1" "$dst"
 }
 
-# Drop links from an earlier run (e.g. without --work) so toggling off really turns things off.
-find "$AUTOLOAD" -maxdepth 1 -type l | while read -r l; do
-    case "$(readlink "$l")" in
-        "$REPO"/nu/*) rm "$l" ;;
-    esac
+step "Nushell modules"
+# Drop links from an earlier run (e.g. without work) so toggling off really turns things off.
+REMOVED=0
+for l in "$AUTOLOAD"/*; do
+    [ -L "$l" ] || continue
+    case "$(readlink "$l")" in "$REPO"/nu/*) rm "$l"; REMOVED=$((REMOVED + 1)) ;; esac
 done
+[ "$REMOVED" = 0 ] || skip "cleanup" "removed $REMOVED old link(s) from earlier runs"
 
-LINKED="core.nu dev.nu"
-link "$REPO/nu/core.nu" "$AUTOLOAD/core.nu"
-link "$REPO/nu/dev.nu" "$AUTOLOAD/dev.nu"
+for f in core dev; do
+    link "$REPO/nu/$f.nu" "$AUTOLOAD/$f.nu"
+    ok "$f.nu" "linked"
+done
 if [ "$WORK" = 1 ]; then
     for f in "$REPO"/nu/work/*.nu; do
-        [ "$(basename "$f")" = secrets.template.nu ] && continue
-        link "$f" "$AUTOLOAD/$(basename "$f")"
-        LINKED="$LINKED $(basename "$f")"
+        n="$(basename "$f")"
+        [ "$n" = secrets.template.nu ] && continue
+        link "$f" "$AUTOLOAD/$n"
+        ok "$n" "linked (work)"
     done
     if [ ! -e "$AUTOLOAD/secrets.nu" ]; then
         install -m 600 "$REPO/nu/work/secrets.template.nu" "$AUTOLOAD/secrets.nu"
-        LINKED="$LINKED secrets.nu(copied from template)"
+        ok "secrets.nu" "created from template (chmod 600)"
+        sum_add "secrets" "todo" "fill in $AUTOLOAD/secrets.nu"
+    else
+        skip "secrets.nu" "already exists, kept"
     fi
 fi
 
+step "Generated files"
 # Machine-local values, read by the modules at load or call time. Generated, not committed.
 cat > "$AUTOLOAD/00-local.nu" <<NU
 # Generated by setup.sh. Re-run setup.sh to change.
 \$env.CONFIG_REPO = "$REPO"
 \$env.PROJECTS_DIR = "$PROJECTS"
 NU
-
+ok "00-local.nu" "CONFIG_REPO, PROJECTS_DIR"
 # Tool init runs once here, not on every shell start.
-if have zoxide; then zoxide init nushell > "$VENDOR/zoxide.nu"; fi
-if have starship; then starship init nu > "$VENDOR/starship.nu"; fi
-
+zoxide init nushell > "$VENDOR/zoxide.nu" && ok "zoxide.nu" "vendor autoload"
+starship init nu > "$VENDOR/starship.nu" && ok "starship.nu" "vendor autoload"
 link "$REPO/starship/starship.toml" "$STARSHIP_TOML"
+ok "starship.toml" "-> $STARSHIP_TOML"
+sum_add "nushell" "ok" "core, dev$([ "$WORK" = 1 ] && echo ", work")"
 
-# herdr: three config dirs. The main config is symlinked; core and app configs contain
-# machine-specific absolute paths (nu, sounds), so they are rendered from templates.
-# herdr-app rewrites its own settings.json, so an existing real file is never overwritten.
+# ---------------------------------------------------------------- herdr
+# The main config is symlinked; core and app configs contain machine-specific absolute paths
+# (nu, sounds), so they are rendered from templates. herdr-app rewrites its own settings.json,
+# so an existing real file is never overwritten.
 if [ "$HERDR" = 1 ]; then
-    render() { # template, dest
+    step "herdr"
+    render() { # template dest
         local dst="$2"
-        if [ -e "$dst" ] && [ ! -L "$dst" ]; then log "kept existing $dst (delete it to re-render)"; return; fi
+        if [ -e "$dst" ] && [ ! -L "$dst" ]; then warn "$(basename "$(dirname "$dst")")" "kept existing $dst (delete it to re-render)"; return; fi
         mkdir -p "$(dirname "$dst")"; rm -f "$dst"
         sed -e "s#@CONFIG_REPO@#$REPO#g" -e "s#@NU@#$(command -v nu)#g" "$1" > "$dst"
-        log "Rendered $dst"
+        ok "$(basename "$(dirname "$dst")")" "rendered $dst"
     }
     mkdir -p "$HOME/.config/herdr"
     link "$REPO/herdr/config.toml" "$HOME/.config/herdr/config.toml"
+    ok "herdr" "linked ~/.config/herdr/config.toml"
     render "$REPO/herdr/core.template.toml" "$HOME/.config/herdr-core/config.toml"
     render "$REPO/herdr/app.template.json" "$HOME/.config/herdr-app/settings.json"
+    sum_add "herdr" "ok" "main linked, core/app rendered"
+else
+    sum_add "herdr" "skip" "not selected"
 fi
+[ "$WORK" = 1 ] && sum_add "work" "ok" "env, azure, databricks" || sum_add "work" "skip" "not selected"
 
-log ""
-log "Linked into $AUTOLOAD: $LINKED"
-log "Wrote $AUTOLOAD/00-local.nu (CONFIG_REPO=$REPO, PROJECTS_DIR=$PROJECTS)"
-log "Zoxide and starship init written to $VENDOR"
-log "Linked $STARSHIP_TOML -> $REPO/starship/starship.toml"
-log ""
-log "Next:"
-log "  - Remove the old 'source ... _config.nu' line from $(nu --no-config-file -c 'print $nu.config-path')"
-if [ "$WORK" = 1 ]; then log "  - Fill in $AUTOLOAD/secrets.nu (outside the repo)"; fi
-exit 0
+# ---------------------------------------------------------------- summary
+printf '\n%s╭─ Summary ─────────────────────────────────%s\n' "$B$C" "$X"
+for r in "${ROWS[@]}"; do
+    IFS='|' read -r name state detail <<<"$r"
+    case "$state" in
+        ok) mark="$G✓$X" ;; todo) mark="$Y!$X" ;; *) mark="$D○$X" ;;
+    esac
+    printf '%s│%s %s %-13s %s%s%s\n' "$B$C" "$X" "$mark" "$name" "$D" "$detail" "$X"
+done
+printf '%s╰───────────────────────────────────────────%s\n' "$B$C" "$X"
+
+printf '\n%sNext%s\n' "$B" "$X"
+printf '  1. Remove any old %ssource ... _config.nu%s line from %s\n' "$B" "$X" "$(nu --no-config-file -c 'print $nu.config-path')"
+printf '  2. Open a new shell\n'
+[ "$WORK" != 1 ] || printf '  3. Fill in %s/secrets.nu (outside the repo)\n' "$AUTOLOAD"
+printf '\n'

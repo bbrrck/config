@@ -7,23 +7,24 @@ Nushell, starship and dev-tool config for macOS (work) and Ubuntu (home). Window
 ```bash
 gh repo clone bbrrck/config ~/anywhere/config   # any location works
 cd ~/anywhere/config
-./setup.sh              # home: core + dev
-./setup.sh --work       # work: also work env, azure, databricks, secrets
-./setup.sh --herdr      # also wire up herdr configs (combine with --work freely)
+./setup.sh                          # asks what to set up
+./setup.sh --work --no-herdr        # or answer up front, e.g. work machine without herdr
 ```
 
 Then remove any `source ... _config.nu` line from your nushell config (`nu -c 'print $nu.config-path'`) and open a new shell. Nothing else needs a `source` line.
 
 ## Flags
 
+Each choice has an on and an off flag. Anything you don't pass is asked interactively; with no terminal the default applies (install: yes, work: no, herdr: no). The last flag wins.
+
 | Flag | Effect |
 | --- | --- |
-| `--work` | Also load `nu/work/*.nu`, and copy `nu/work/secrets.template.nu` to `secrets.nu` in the nushell autoload dir (only if absent, chmod 600). |
-| `--herdr` | Symlink `herdr/config.toml` to `~/.config/herdr/`; render `herdr/core.template.toml` and `herdr/app.template.json` into `~/.config/herdr-core/` and `~/.config/herdr-app/` (fills in the `nu` path and sound paths). herdr-app rewrites its own settings, so an existing real `settings.json` is kept; delete it to re-render. |
+| `--install` / `--no-install` | Install missing dependencies, or only report them. Default: yes. |
+| `--work` / `--no-work` | Also load `nu/work/*.nu`, and copy `nu/work/secrets.template.nu` to `secrets.nu` in the nushell autoload dir (only if absent, chmod 600). |
+| `--herdr` / `--no-herdr` | Symlink `herdr/config.toml` to `~/.config/herdr/`; render `herdr/core.template.toml` and `herdr/app.template.json` into `~/.config/herdr-core/` and `~/.config/herdr-app/` (fills in the `nu` path and sound paths). herdr-app rewrites its own settings, so an existing real `settings.json` is kept; delete it to re-render. |
 | `--projects DIR` | Where repos live (default `~/Projects`). Stored as `$env.PROJECTS_DIR`. |
-| `--no-install` | Don't install anything; only report missing deps. |
 
-Re-running is safe. Setup removes the links it made before, then relinks, so re-running without `--work` turns the work modules off. It also regenerates the zoxide/starship init, so re-run after upgrading either.
+Re-running is safe. Setup removes the links it made before, then relinks, so re-running with `--no-work` turns the work modules off. It also regenerates the zoxide/starship init, so re-run after upgrading either.
 
 ## Layout
 
