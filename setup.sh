@@ -118,11 +118,12 @@ link "$REPO/nu/core.nu" "$AUTOLOAD/core.nu"
 link "$REPO/nu/dev.nu" "$AUTOLOAD/dev.nu"
 if [ "$WORK" = 1 ]; then
     for f in "$REPO"/nu/work/*.nu; do
+        [ "$(basename "$f")" = secrets.template.nu ] && continue
         link "$f" "$AUTOLOAD/$(basename "$f")"
         LINKED="$LINKED $(basename "$f")"
     done
     if [ ! -e "$AUTOLOAD/secrets.nu" ]; then
-        install -m 600 "$REPO/nu/secrets.template.nu" "$AUTOLOAD/secrets.nu"
+        install -m 600 "$REPO/nu/work/secrets.template.nu" "$AUTOLOAD/secrets.nu"
         LINKED="$LINKED secrets.nu(copied from template)"
     fi
 fi

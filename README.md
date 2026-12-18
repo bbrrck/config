@@ -17,7 +17,7 @@ Then remove any `source ... _config.nu` line from your nushell config (`nu -c 'p
 
 | Flag | Effect |
 | --- | --- |
-| `--work` | Also load `nu/work/*.nu`, and copy `nu/secrets.template.nu` to `secrets.nu` in the nushell autoload dir (only if absent, chmod 600). |
+| `--work` | Also load `nu/work/*.nu`, and copy `nu/work/secrets.template.nu` to `secrets.nu` in the nushell autoload dir (only if absent, chmod 600). |
 | `--projects DIR` | Where repos live (default `~/Projects`). Stored as `$env.PROJECTS_DIR`. |
 | `--no-install` | Don't install anything; only report missing deps. |
 
@@ -33,7 +33,7 @@ nu/dev.nu                 always: gw worktree cmds, git/python aliases, codechec
 nu/work/env.nu            --work: work env vars, admire/par, claude-sol
 nu/work/azure.nu          --work: az-admin / az-me profiles, ADLS helpers
 nu/work/databricks.nu     --work: dbx commands and aliases
-nu/secrets.template.nu    --work: copied to autoload/secrets.nu, never committed
+nu/work/secrets.template.nu    --work: copied to autoload/secrets.nu, never committed
 ```
 
 Setup links the modules into nushell's autoload dir (`nu -c 'print $nu.user-autoload-dirs.0'`, usually `~/.config/nushell/autoload`). Machine-local values go in `autoload/00-local.nu`, which setup generates: `$env.CONFIG_REPO` (this repo) and `$env.PROJECTS_DIR`.
