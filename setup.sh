@@ -158,8 +158,8 @@ if [ "$HERDR" = 1 ]; then
     }
     mkdir -p "$HOME/.config/herdr"
     link "$REPO/herdr/config.toml" "$HOME/.config/herdr/config.toml"
-    render "$REPO/herdr-core/config.template.toml" "$HOME/.config/herdr-core/config.toml"
-    render "$REPO/herdr-app/settings.template.json" "$HOME/.config/herdr-app/settings.json"
+    render "$REPO/herdr/core.template.toml" "$HOME/.config/herdr-core/config.toml"
+    render "$REPO/herdr/app.template.json" "$HOME/.config/herdr-app/settings.json"
 fi
 
 log ""

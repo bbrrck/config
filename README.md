@@ -19,7 +19,7 @@ Then remove any `source ... _config.nu` line from your nushell config (`nu -c 'p
 | Flag | Effect |
 | --- | --- |
 | `--work` | Also load `nu/work/*.nu`, and copy `nu/work/secrets.template.nu` to `secrets.nu` in the nushell autoload dir (only if absent, chmod 600). |
-| `--herdr` | Symlink `herdr/config.toml` to `~/.config/herdr/`; render `herdr-core/config.template.toml` and `herdr-app/settings.template.json` into `~/.config/herdr-core/` and `~/.config/herdr-app/` (fills in the `nu` path and sound paths). herdr-app rewrites its own settings, so an existing real `settings.json` is kept; delete it to re-render. |
+| `--herdr` | Symlink `herdr/config.toml` to `~/.config/herdr/`; render `herdr/core.template.toml` and `herdr/app.template.json` into `~/.config/herdr-core/` and `~/.config/herdr-app/` (fills in the `nu` path and sound paths). herdr-app rewrites its own settings, so an existing real `settings.json` is kept; delete it to re-render. |
 | `--projects DIR` | Where repos live (default `~/Projects`). Stored as `$env.PROJECTS_DIR`. |
 | `--no-install` | Don't install anything; only report missing deps. |
 
@@ -36,9 +36,10 @@ nu/work/env.nu            --work: work env vars, admire/par, claude-sol
 nu/work/azure.nu          --work: az-admin / az-me profiles, ADLS helpers
 nu/work/databricks.nu     --work: dbx commands and aliases
 nu/work/secrets.template.nu    --work: copied to autoload/secrets.nu, never committed
-herdr/config.toml         --herdr: -> ~/.config/herdr/config.toml
-herdr-core/config.template.toml   --herdr: rendered to ~/.config/herdr-core/config.toml
-herdr-app/settings.template.json  --herdr: rendered to ~/.config/herdr-app/settings.json
+herdr/config.toml         --herdr: linked to ~/.config/herdr/config.toml
+herdr/core.template.toml  --herdr: rendered to ~/.config/herdr-core/config.toml
+herdr/app.template.json   --herdr: rendered to ~/.config/herdr-app/settings.json
+herdr/sounds/             attention sounds referenced by the app settings
 ```
 
 Setup links the modules into nushell's autoload dir (`nu -c 'print $nu.user-autoload-dirs.0'`, usually `~/.config/nushell/autoload`). Machine-local values go in `autoload/00-local.nu`, which setup generates: `$env.CONFIG_REPO` (this repo) and `$env.PROJECTS_DIR`.
