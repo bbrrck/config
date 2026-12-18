@@ -1,20 +1,22 @@
 #!/usr/bin/env bash
 # One-shot setup for this config (macOS or Ubuntu). Idempotent: re-run after changing
 # flags, moving the repo, or upgrading zoxide/starship.
-# Usage: ./setup.sh [--work] [--projects DIR] [--no-install]
+# Usage: ./setup.sh [--work] [--herdr] [--projects DIR] [--no-install]
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 WORK=0
+HERDR=0
 NO_INSTALL=0
 PROJECTS="$HOME/Projects"
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --work) WORK=1 ;;
+        --herdr) HERDR=1 ;;
         --no-install) NO_INSTALL=1 ;;
         --projects) PROJECTS="${2:?--projects needs a directory}"; shift ;;
-        -h|--help) sed -n '2,4p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,5p' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
     shift
@@ -54,6 +56,7 @@ install_brew() {
     for c in git gh starship zoxide uv just; do
         have "$c" || pkgs="$pkgs $c"
     done
+    if [ "$HERDR" = 1 ]; then have herdr || pkgs="$pkgs herdr"; fi
     if [ "$WORK" = 1 ]; then
         have az || pkgs="$pkgs azure-cli"
         have databricks || pkgs="$pkgs databricks/tap/databricks"
@@ -88,6 +91,7 @@ fi
 MISSING=""
 for c in $REQUIRED; do have "$c" || MISSING="$MISSING $c"; done
 for c in $OPTIONAL; do have "$c" || log "optional, not installed: $c"; done
+if [ "$HERDR" = 1 ] && ! have herdr; then log "herdr not installed (Ubuntu: see https://herdr.dev; not automated)"; fi
 if [ "$WORK" = 1 ]; then
     for c in $WORK_DEPS; do have "$c" || log "work dep, not installed: $c (see README)"; done
 fi
@@ -140,6 +144,23 @@ if have zoxide; then zoxide init nushell > "$VENDOR/zoxide.nu"; fi
 if have starship; then starship init nu > "$VENDOR/starship.nu"; fi
 
 link "$REPO/starship/starship.toml" "$STARSHIP_TOML"
+
+# herdr: three config dirs. The main config is symlinked; core and app configs contain
+# machine-specific absolute paths (nu, sounds), so they are rendered from templates.
+# herdr-app rewrites its own settings.json, so an existing real file is never overwritten.
+if [ "$HERDR" = 1 ]; then
+    render() { # template, dest
+        local dst="$2"
+        if [ -e "$dst" ] && [ ! -L "$dst" ]; then log "kept existing $dst (delete it to re-render)"; return; fi
+        mkdir -p "$(dirname "$dst")"; rm -f "$dst"
+        sed -e "s#@CONFIG_REPO@#$REPO#g" -e "s#@NU@#$(command -v nu)#g" "$1" > "$dst"
+        log "Rendered $dst"
+    }
+    mkdir -p "$HOME/.config/herdr"
+    link "$REPO/herdr/config.toml" "$HOME/.config/herdr/config.toml"
+    render "$REPO/herdr-core/config.template.toml" "$HOME/.config/herdr-core/config.toml"
+    render "$REPO/herdr-app/settings.template.json" "$HOME/.config/herdr-app/settings.json"
+fi
 
 log ""
 log "Linked into $AUTOLOAD: $LINKED"
