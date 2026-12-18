@@ -11,7 +11,7 @@ Writes the keymap and encoder bindings straight to the board's EEPROM using the
 VIA protocol, then reads them back to verify. Macros are not written.
 
 Keycodes use the QMK >= 0.19 numbering (TO(n) = 0x52xx, RGB_* = 0x78xx), which is
-what the DOIO KB16-01 firmware reports, even though it speaks VIA protocol 11.
+what the firmware in ../qmk/via12 stores. The protocol version is only printed, not checked.
 """
 
 import argparse

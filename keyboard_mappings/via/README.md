@@ -18,6 +18,39 @@ QMK reference for modifier keys:
 
 For full reference, see [docs.qmk.fm/keycodes](https://docs.qmk.fm/keycodes)
 
+## Firmware (12 layers)
+
+The stock firmware allows 4 layers. The pad runs a custom QMK build with 12 layers
+(`DYNAMIC_KEYMAP_LAYER_COUNT 12`). The keymap lives in [`../qmk/via12/`](../qmk/via12/). It is a
+bare fallback: `via_load.py` writes the real layout to the board's EEPROM and overrides it.
+`via_load.py` refuses to load a layout whose layer count differs from the board's, so keep
+`kb16_01.layout.json` at 12 layers.
+
+The board is a KB16 **rev2** (APM32F103, STM32duino bootloader `1eaf:0003`). A rev1 board
+(ATmega32U4) needs a different build, and flashing the wrong revision can brick it.
+The OLED strip for layers 1-4 is upstream's animation, which has only 4 frames. Layers 5-8 use frames
+drawn in the same style by [`../qmk/gen_layer_strip.py`](../qmk/gen_layer_strip.py) (it writes
+`layer_strip.c` and `.h` into the keymap; rerun it after changing the glyphs). Layers 9-12 show `Layer N` as text.
+
+Build (needs a QMK checkout at `~/qmk_firmware`; `arm-none-eabi-binutils` is keg-only on Homebrew,
+so put its `bin` on `PATH`):
+
+```sh
+ln -sfn ~/Projects/config/keyboard_mappings/qmk/via12 ~/qmk_firmware/keyboards/doio/kb16/keymaps/via12
+cd ~/qmk_firmware
+PATH="/opt/homebrew/opt/arm-none-eabi-binutils/bin:$PATH" qmk compile -kb doio/kb16/rev2 -km via12
+```
+
+Flash: unplug the pad, hold the top-left key while plugging it in, then run
+`dfu-util -l | grep 1eaf` to confirm the bootloader is up. Flash with the command QMK uses for this bootloader:
+
+```sh
+dfu-util -a 2 -d 1eaf:0003 -R -D ~/qmk_firmware/doio_kb16_rev2_via12.bin
+```
+
+Replug without holding the key, then run `uv run via_load.py` to restore the layout. A flash clears
+the keymap in the board's EEPROM.
+
 ## Loading the layout from the terminal
 
 `via_load.py` writes `kb16_01.layout.json` straight to the pad over raw HID. You don't
@@ -38,7 +71,7 @@ Limits:
   wrappers, layer functions and `RGB_*`. Unknown names stop the load before anything
   is written. Raw hex like `0x7E00` also works.
 - Keycodes use QMK's current numbering (`TO(n)` = `0x52xx`, `RGB_*` = `0x78xx`). The
-  board's firmware reports VIA protocol 11 but stores these values.
+  firmware described above reports VIA protocol 13 and stores these values.
 
 Tests: `uv run --with pytest --with hidapi pytest test_via_load.py`.
 
@@ -207,6 +240,7 @@ keys with their meanings. Every layer has its own combo, so the popup knows whic
 | 2     | `LCAG(KC_2)` | Outlook categories (live, read from Outlook settings) |
 | 3     | `LCAG(KC_3)` | Quarto / reveal.js                                    |
 | 4     | `LCAG(KC_4)` | RGB lighting                                          |
+| 5     | `LCAG(KC_5)` | herdr                                                 |
 
 How it fits together:
 
@@ -309,3 +343,43 @@ Keyboard Shortcuts - MacOS keys:
 | row2 | SAT +   | SAT -   | -       | -       | ⌃⌥⌘R    |
 | row3 | RGB     | MODE    | HUE +   | -       | ⌃⌥⌘4    |
 | row4 | -       | VAL +   | HUE -   | VAL -   | -       |
+
+## Layer 5: herdr
+
+Direct chords for [herdr](https://herdr.dev), the terminal workspace manager for agents. The
+pad sends `⌃⌥` + a letter (QMK `LCA(KC_x)`). Herdr's own config binds the same chords in
+[`herdr/config.toml`](../../herdr/config.toml) (symlinked to `~/.config/herdr/config.toml`).
+**Keep the two in step.** Herdr's default bindings are `prefix+key`, so the pad needs these extra direct chords.
+
+- `⌃⌥N` and `⌃⌥B` are not used, because Rectangle owns them as global hotkeys.
+- Close pane, close tab and close workspace are deliberately not mapped, so a stray press cannot kill a running agent.
+- Wheels: the volume wheel (encoder 1) moves to the previous/next **agent** (`⌃⌥A` / `⌃⌥D`). The
+  PgUp/PgDn wheel (encoder 2) moves to the previous/next **tab** (`⌃⌥Y` / `⌃⌥U`). The big knob cycles layers 1-5.
+- Row 1 side key is `KC_TRNS` and falls through to the layer below, like the Outlook layer.
+
+Actions:
+
+|      | col1               | col2         | col3            | col4                             | side              |
+| ---- | ------------------ | ------------ | --------------- | -------------------------------- | ----------------- |
+| row1 | Previous Workspace | Pane Up      | Next Workspace  | Jump to Agent Needing Attention  | -                 |
+| row2 | Pane Left          | Zoom Pane    | Pane Right      | New Tab                          | Reload VIA layout |
+| row3 | Split Vertical     | Pane Down    | Split Horizontal | Toggle Sidebar                  | Help popup        |
+| row4 | Workspace Picker   | Goto         | New Workspace   | Esc                              | (none)            |
+
+Keyboard Shortcuts - QMK codes:
+
+|      | col1      | col2      | col3      | col4      | side       |
+| ---- | --------- | --------- | --------- | --------- | ---------- |
+| row1 | LCA(KC_O) | LCA(KC_K) | LCA(KC_P) | LCA(KC_E) | KC_TRNS    |
+| row2 | LCA(KC_H) | LCA(KC_Z) | LCA(KC_L) | LCA(KC_C) | KC_TRNS    |
+| row3 | LCA(KC_V) | LCA(KC_J) | LCA(KC_S) | LCA(KC_Q) | LCAG(KC_5) |
+| row4 | LCA(KC_W) | LCA(KC_G) | LCA(KC_F) | KC_ESC    | KC_NO      |
+
+Keyboard Shortcuts - MacOS keys:
+
+|      | col1 | col2 | col3 | col4 | side    |
+| ---- | ---- | ---- | ---- | ---- | ------- |
+| row1 | ⌃⌥O  | ⌃⌥K  | ⌃⌥P  | ⌃⌥E  | -       |
+| row2 | ⌃⌥H  | ⌃⌥Z  | ⌃⌥L  | ⌃⌥C  | ⌃⌥⌘R    |
+| row3 | ⌃⌥V  | ⌃⌥J  | ⌃⌥S  | ⌃⌥Q  | ⌃⌥⌘5    |
+| row4 | ⌃⌥W  | ⌃⌥G  | ⌃⌥F  | ESC  | -       |
