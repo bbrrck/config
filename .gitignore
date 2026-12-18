@@ -4,3 +4,6 @@
 .vscode
 certificates/*.pem
 nu/env-vars-secret.nu
+
+__pycache__
+.ruff_cache
