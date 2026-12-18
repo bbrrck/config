@@ -1,22 +1,30 @@
 #!/usr/bin/env bash
 # One-shot setup for this config (macOS or Ubuntu). Idempotent: re-run after changing
 # choices, moving the repo, or upgrading zoxide/starship.
-# Usage: ./install.sh [--[no-]install] [--[no-]work] [--[no-]herdr] [--projects DIR]
+# Usage: ./install.sh [--[no-]work] [--[no-]herdr] [--[no-]skillshare] [--[no-]install] [--force] [-y|--yes] [--projects DIR]
 # A choice with neither flag is asked interactively; without a terminal the default is used
-# (install: yes, work: no, herdr: no).
+# (work: no, herdr: yes, skillshare: yes, install: yes). --install installs whatever the other
+# choices need (herdr app + core, skillshare CLI + app) plus the base tools.
+# -y/--yes asks nothing and takes the defaults for every choice not given as a flag.
+# --force overwrites existing real config files (herdr settings, starship.toml, ...) that
+# would otherwise be kept or abort the run. secrets.nu is never overwritten.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
-INSTALL="" WORK="" HERDR=""   # empty = not decided yet, ask
+INSTALL="" WORK="" HERDR="" SKILLSHARE=""   # empty = not decided yet, ask
 PROJECTS="$HOME/Projects"
+FORCE=0 YES=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --install) INSTALL=1 ;;   --no-install) INSTALL=0 ;;
         --work) WORK=1 ;;         --no-work) WORK=0 ;;
         --herdr) HERDR=1 ;;       --no-herdr) HERDR=0 ;;
+        --skillshare) SKILLSHARE=1 ;; --no-skillshare) SKILLSHARE=0 ;;
+        --force) FORCE=1 ;;
+        -y|--yes) YES=1 ;;
         --projects) PROJECTS="${2:?--projects needs a directory}"; shift ;;
-        -h|--help) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,/^set /{/^set /!p}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown option: $1 (try --help)" >&2; exit 2 ;;
     esac
     shift
@@ -48,7 +56,7 @@ ask() { # var question default(0|1) flag
     local var="$1" q="$2" def="$3" ans hint="y/N"
     [ -z "${!var}" ] || return 0
     [ "$def" = 1 ] && hint="Y/n"
-    if [ -t 0 ]; then
+    if [ -t 0 ] && [ "$YES" != 1 ]; then
         printf '  %s?%s %s %s[%s]%s ' "$C" "$X" "$q" "$D" "$hint" "$X"
         read -r ans || ans=""
         case "$ans" in [yY]*) printf -v "$var" 1 ;; [nN]*) printf -v "$var" 0 ;; *) printf -v "$var" '%s' "$def" ;; esac
@@ -71,21 +79,38 @@ printf '%s│%s  %sconfig install%s                            %s│%s\n' "$B$C"
 printf '%s╰────────────────────────────────────────────╯%s\n' "$B$C" "$X"
 printf '  %s%-8s%s %s (%s)\n' "$D" "repo" "$X" "$REPO" "$OS"
 printf '  %s%-8s%s %s\n' "$D" "projects" "$X" "$PROJECTS"
+[ "$FORCE" != 1 ] || printf '  %s%-8s%s %sexisting config files will be overwritten%s\n' "$D" "force" "$X" "$Y" "$X"
 
 step "Choices"
-ask INSTALL "Install missing dependencies?" 1
-ask WORK    "Set up work extras (azure, databricks, secrets)?" 0
-ask HERDR   "Set up herdr configs?" 0
-dflt() { case "$DEFAULTED" in *" $1"*) echo " (default, no terminal)" ;; esac; }
-[ "$INSTALL" = 1 ] && ok "install" "yes$(dflt INSTALL)" || skip "install" "no, only reporting missing deps$(dflt INSTALL)"
+ask WORK       "Set up work extras (azure, databricks, secrets)?" 0
+ask HERDR      "Set up herdr (config, settings, skillshare panel)?" 1
+ask SKILLSHARE "Set up skillshare (CLI + desktop app)?" 1
+# Last, so the question can say exactly what would be installed.
+PATH="$HOME/.local/bin:$PATH"   # where the herdr and skillshare installers put their binaries
+TOINSTALL=""
+for c in nu git gh starship zoxide uv just; do have "$c" || TOINSTALL="$TOINSTALL $c"; done
+if [ "$WORK" = 1 ]; then for c in az databricks terraform; do have "$c" || TOINSTALL="$TOINSTALL $c"; done; fi
+if [ "$HERDR" = 1 ]; then for c in herdr-app herdr-core; do have "$c" || TOINSTALL="$TOINSTALL $c"; done; fi
+if [ "$SKILLSHARE" = 1 ]; then
+    have skillshare || TOINSTALL="$TOINSTALL skillshare"
+    [ "$PM" = brew ] && { brew list --cask skillshare-app >/dev/null 2>&1 || TOINSTALL="$TOINSTALL skillshare-app"; }
+fi
+if [ -n "$TOINSTALL" ]; then
+    printf '  %sMissing, would be installed:%s%s\n' "$D" "$X" "$TOINSTALL"
+    [ "$PM" = brew ] || { [ "$SKILLSHARE" != 1 ] || printf '  %s(Linux: the skillshare desktop app is a manual download)%s\n' "$D" "$X"; }
+fi
+ask INSTALL "Install the missing tools listed above?" 1
+dflt() { case "$DEFAULTED" in *" $1"*) if [ "$YES" = 1 ]; then echo " (default)"; else echo " (default, no terminal)"; fi ;; esac; }
 [ "$WORK" = 1 ] && ok "work" "yes$(dflt WORK)" || skip "work" "no, work modules will be unlinked$(dflt WORK)"
 [ "$HERDR" = 1 ] && ok "herdr" "yes$(dflt HERDR)" || skip "herdr" "no$(dflt HERDR)"
+[ "$SKILLSHARE" = 1 ] && ok "skillshare" "yes$(dflt SKILLSHARE)" || skip "skillshare" "no$(dflt SKILLSHARE)"
+[ "$INSTALL" = 1 ] && ok "install" "yes$(dflt INSTALL)" || skip "install" "no, only reporting missing tools$(dflt INSTALL)"
 
 # ---------------------------------------------------------------- dependencies
 REQUIRED="nu git gh starship zoxide uv"
 OPTIONAL="just"
 WORK_DEPS="az databricks terraform"
-HERDR_DEPS="herdr-app herdr-core"   # not installable from here, see https://herdr.dev
+HERDR_DEPS="herdr-app herdr-core"
 
 install_brew() {
     if ! have brew; then
@@ -123,9 +148,32 @@ install_apt() {
     return 0
 }
 
+# skillshare: CLI via brew (macOS) or its install script (Linux, goes to ~/.local/bin).
+# Desktop app: brew cask on macOS; on Linux it is a manual download.
+install_skillshare() {
+    if ! have skillshare; then
+        if [ "$PM" = brew ]; then run brew install skillshare
+        else run bash -c 'curl -fsSL https://raw.githubusercontent.com/runkids/skillshare/main/install.sh | sh'; fi
+    fi
+    if [ "$PM" = brew ]; then
+        brew list --cask skillshare-app >/dev/null 2>&1 || { run brew tap runkids/tap && run brew install --cask skillshare-app; }
+    else
+        warn "skillshare-app" "Linux desktop app: download from https://github.com/runkids/skillshare-app/releases/latest"
+    fi
+}
+
+# herdr: the official installer puts the app (and herdr-core if missing) under ~/.local/bin
+# (Linux) or ~/Applications (macOS).
+install_herdr() {
+    if have herdr-app && have herdr-core; then return 0; fi
+    run bash -c 'curl -fsSL https://releases.herdr.dev/app/install.sh | sh'
+}
+
 step "Dependencies"
 if [ "$INSTALL" = 1 ]; then
     if [ "$PM" = brew ]; then install_brew; else install_apt; fi
+    if [ "$HERDR" = 1 ]; then install_herdr; fi
+    if [ "$SKILLSHARE" = 1 ]; then install_skillshare; fi
 fi
 MISSING=""
 check_deps() { # kind(required|optional|work|herdr) cmds...
@@ -145,7 +193,8 @@ check_deps() { # kind(required|optional|work|herdr) cmds...
     check_deps required $REQUIRED
     check_deps optional $OPTIONAL
     if [ "$WORK" = 1 ]; then check_deps work $WORK_DEPS; fi
-    if [ "$HERDR" = 1 ]; then check_deps "herdr, see https://herdr.dev" $HERDR_DEPS; fi
+    if [ "$SKILLSHARE" = 1 ]; then check_deps skillshare skillshare; fi
+    if [ "$HERDR" = 1 ]; then check_deps herdr $HERDR_DEPS; fi
 }
 [ -z "$MISSING" ] || die "missing required:$MISSING (install them, or re-run and answer yes to install)"
 sum_add "dependencies" "ok" "all required tools present"
@@ -160,7 +209,10 @@ mkdir -p "$AUTOLOAD" "$VENDOR" "$(dirname "$STARSHIP_TOML")"
 # Only our own symlinks are replaced; real files are never clobbered.
 link() { # target dest
     local dst="$2"
-    [ ! -e "$dst" ] || [ -L "$dst" ] || die "$dst exists and is not a symlink; move it aside and re-run"
+    if [ -e "$dst" ] && [ ! -L "$dst" ]; then
+        [ "$FORCE" = 1 ] || die "$dst exists and is not a symlink; move it aside or re-run with --force"
+        rm -rf "$dst"; warn "force" "replaced existing $dst"
+    fi
     ln -sfn "$1" "$dst"
 }
 
@@ -216,7 +268,8 @@ if [ "$HERDR" = 1 ]; then
     step "herdr"
     render() { # template dest
         local dst="$2"
-        if [ -e "$dst" ] && [ ! -L "$dst" ]; then warn "$(basename "$(dirname "$dst")")" "kept existing $dst (delete it to re-render)"; return; fi
+        if [ -e "$dst" ] && [ ! -L "$dst" ] && [ "$FORCE" = 1 ]; then warn "force" "replacing existing $dst"
+        elif [ -e "$dst" ] && [ ! -L "$dst" ]; then warn "$(basename "$(dirname "$dst")")" "kept existing $dst (--force to re-render)"; return; fi
         mkdir -p "$(dirname "$dst")"; rm -f "$dst"
         sed -e "s#@CONFIG_REPO@#$REPO#g" -e "s#@NU@#$(command -v nu)#g" "$1" > "$dst"
         ok "$(basename "$(dirname "$dst")")" "rendered $dst"
@@ -226,10 +279,27 @@ if [ "$HERDR" = 1 ]; then
     ok "herdr" "linked ~/.config/herdr/config.toml"
     render "$REPO/herdr/core.template.toml" "$HOME/.config/herdr-core/config.toml"
     render "$REPO/herdr/app.template.json" "$HOME/.config/herdr-app/settings.json"
+    # Skillshare panel: installed by skillshare's own plugin manager, which also keeps it updated.
+    # With herdr-app open it clones the active layout as <name>-skillshare and switches to it;
+    # otherwise only the files are installed (see the skillshare repo's herdr/README.md).
+    if [ "$SKILLSHARE" != 1 ]; then
+        skip "skillshare" "panel skipped (skillshare not selected)"
+    elif have skillshare; then
+        if skillshare plugin inspect skillshare -g >/dev/null 2>&1; then
+            skip "skillshare" "panel already installed (skillshare plugin update skillshare -g)"
+        elif run skillshare plugin add https://github.com/runkids/skillshare/tree/main/herdr/skillshare-mod --target herdr-app -g; then
+            ok "skillshare" "panel installed"
+        else
+            warn "skillshare" "panel install failed; run the command above by hand"
+        fi
+    else
+        warn "skillshare" "CLI not found, panel skipped (re-run with --install)"
+    fi
     sum_add "herdr" "ok" "main linked, core/app rendered"
 else
     sum_add "herdr" "skip" "not selected"
 fi
+[ "$SKILLSHARE" = 1 ] && sum_add "skillshare" "ok" "CLI$([ "$PM" = brew ] && echo " + app")$([ "$HERDR" = 1 ] && echo ", herdr panel")" || sum_add "skillshare" "skip" "not selected"
 [ "$WORK" = 1 ] && sum_add "work" "ok" "env, azure, databricks" || sum_add "work" "skip" "not selected"
 
 # ---------------------------------------------------------------- summary

@@ -15,13 +15,16 @@ Then remove any `source ... _config.nu` line from your nushell config (`nu -c 'p
 
 ## Flags
 
-Each choice has an on and an off flag. Anything you don't pass is asked interactively; with no terminal the default applies (install: yes, work: no, herdr: no). The last flag wins.
+Each choice has an on and an off flag. Anything you don't pass is asked interactively; with no terminal the default applies (work: no, herdr: yes, skillshare: yes, install: yes). The last flag wins.
 
 | Flag | Effect |
 | --- | --- |
-| `--install` / `--no-install` | Install missing dependencies, or only report them. Default: yes. |
+| `--install` / `--no-install` | Install what the other choices need, or only report it missing. Asked last, after listing what is missing. Base tools always; `--herdr` adds herdr app + core (official installer); `--skillshare` adds the skillshare CLI and, on macOS, the desktop app. Default: yes. |
 | `--work` / `--no-work` | Also load `nu/work/*.nu`, and copy `nu/work/secrets.template.nu` to `secrets.nu` in the nushell autoload dir (only if absent, chmod 600). |
-| `--herdr` / `--no-herdr` | Symlink `herdr/config.toml` to `~/.config/herdr/`; render `herdr/core.template.toml` and `herdr/app.template.json` into `~/.config/herdr-core/` and `~/.config/herdr-app/` (fills in the `nu` path and sound paths). herdr-app rewrites its own settings, so an existing real `settings.json` is kept; delete it to re-render. |
+| `--skillshare` / `--no-skillshare` | Use skillshare: with `--install`, installs the CLI (brew on macOS, its install script on Linux) and the desktop app (brew cask on macOS; on Linux a download link is printed). With `--herdr` it also installs the Herdr panel. |
+| `--herdr` / `--no-herdr` | Symlink `herdr/config.toml` to `~/.config/herdr/`; render `herdr/core.template.toml` and `herdr/app.template.json` into `~/.config/herdr-core/` and `~/.config/herdr-app/` (fills in the `nu` path and sound paths); if the skillshare CLI is present, install its Herdr panel via `skillshare plugin add` (with herdr-app open it adds the panel to a `<layout>-skillshare` copy of the active layout). herdr-app rewrites its own settings, so an existing real `settings.json` is kept; delete it to re-render. |
+| `-y` / `--yes` | Ask nothing: every choice not given as a flag takes its default. Same as running without a terminal, so `./install.sh -y --work` is a full unattended run. |
+| `--force` | Overwrite existing real files that setup would otherwise keep or stop on: `~/.config/herdr-core/config.toml`, `~/.config/herdr-app/settings.json`, `~/.config/herdr/config.toml`, `~/.config/starship.toml`. Never touches `secrets.nu`. No backup is made. |
 | `--projects DIR` | Where repos live (default `~/Projects`). Stored as `$env.PROJECTS_DIR`. |
 
 Re-running is safe. Setup removes the links it made before, then relinks, so re-running with `--no-work` turns the work modules off. It also regenerates the zoxide/starship init, so re-run after upgrading either.
@@ -56,7 +59,8 @@ Setup links the modules into nushell's autoload dir (`nu -c 'print $nu.user-auto
 | uv | yes (python aliases, codechecks) | brew | astral installer |
 | just | optional (`j` alias) | brew | apt |
 | azure-cli, databricks CLI, terraform | `--work` only | brew | vendor installers (not automated; setup reports them missing) |
-| herdr (`herdr-app`, `herdr-core`) | `--herdr` only | not automated; see herdr.dev | not automated; see herdr.dev |
+| herdr (`herdr-app`, `herdr-core`) | `--herdr` | herdr.dev installer (app in `~/Applications`) | herdr.dev installer (`~/.local/bin`) |
+| skillshare (CLI, desktop app) | `--skillshare` | brew (CLI + cask) | install script (CLI); app is a manual download |
 | hammerspoon | optional, macOS only | not touched | n/a |
 
 ## Expected directory layout
